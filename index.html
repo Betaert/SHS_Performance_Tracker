@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="A private academic records tracker for a student's three-year programme.">
+  <title>Academic Records</title>
+  <style>
+    :root {
+      --navy: #14263d;
+      --navy-2: #203b5c;
+      --ink: #182433;
+      --muted: #687789;
+      --line: #dce3eb;
+      --surface: #ffffff;
+      --page: #f3f6f9;
+      --accent: #285f9e;
+      --accent-dark: #204e82;
+      --accent-soft: #eaf2fb;
+      --green: #23734e;
+      --red: #a64242;
+      --shadow: 0 12px 34px rgba(20, 38, 61, .07);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(40, 95, 158, .2);
+      outline-offset: 2px;
+    }
+
+    .site-header {
+      min-height: 68px;
+      background: var(--navy);
+      color: #fff;
+      display: none;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 3px 14px rgba(12, 27, 45, .12);
+    }
+    .header-inner {
+      width: min(1480px, 100%);
+      min-height: 68px;
+      margin: 0 auto;
+      padding: 0 30px;
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+    .brand {
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .015em;
+      white-space: nowrap;
+      margin-right: auto;
+    }
+    .main-nav { display: flex; align-items: center; gap: 8px; }
+    .nav-button {
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: #dbe5f0;
+      font-weight: 600;
+      transition: background .15s ease, color .15s ease;
+    }
+    .nav-button:hover { background: rgba(255,255,255,.09); color: #fff; }
+    .nav-button.active {
+      color: #fff;
+      background: rgba(255,255,255,.14);
+      border-color: rgba(255,255,255,.12);
+    }
+    .logout-button {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid rgba(255,255,255,.27);
+      border-radius: 7px;
+      background: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+    .logout-button:hover { background: rgba(255,255,255,.1); }
+
+    .auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      background:
+        radial-gradient(ellipse at 14% 8%, rgba(77, 126, 177, .12), transparent 34%),
+        radial-gradient(ellipse at 90% 88%, rgba(77, 126, 177, .09), transparent 31%),
+        var(--page);
+    }
+    .auth-card {
+      width: min(430px, 100%);
+      padding: 38px 36px 32px;
+      border: 1px solid #e2e8ef;
+      border-radius: 15px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .auth-heading { margin-bottom: 26px; }
+    .auth-heading h1 {
+      margin: 0 0 7px;
+      color: var(--navy);
+      font-size: 25px;
+      letter-spacing: -.035em;
+      line-height: 1.2;
+    }
+    .auth-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+    .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 17px; }
+    .field label, .subject-field label {
+      color: #35465a;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .025em;
+    }
+    .text-input, .select-input, .mark-input {
+      width: 100%;
+      min-height: 43px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5df;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .text-input:focus, .select-input:focus, .mark-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(40, 95, 158, .11);
+    }
+    .primary-button {
+      min-height: 44px;
+      padding: 0 19px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .primary-button:hover:not(:disabled) {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+    .primary-button:active:not(:disabled) { transform: translateY(1px); }
+    .primary-button:disabled { opacity: .52; cursor: not-allowed; }
+    .auth-submit { width: 100%; margin-top: 4px; }
+    .auth-switch {
+      margin: 20px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .text-button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .text-button:hover { text-decoration: underline; }
+    .form-message {
+      min-height: 19px;
+      margin: 13px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .form-message.error { color: var(--red); }
+    .form-message.success { color: var(--green); }
+
+    .app-shell { display: none; min-height: 100vh; }
+    .page-content {
+      width: min(1480px, 100%);
+      margin: 0 auto;
+      padding: 30px;
+    }
+    .student-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 24px;
+      padding: 0 1px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .student-heading h1, .track-heading h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 25px;
+      font-weight: 750;
+      letter-spacing: -.035em;
+      line-height: 1.2;
+    }
+    .student-name { margin: 7px 0 0; color: #3d4e61; font-size: 15px; font-weight: 650; }
+    .student-class {
+      color: var(--muted);
+      text-align: right;
+      font-size: 12px;
+    }
+    .student-class strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .year-section {
+      margin: 0 0 27px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 4px 16px rgba(20, 38, 61, .035);
+    }
+    .year-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 15px;
+      padding: 0 1px 12px;
+      border-bottom: 1px solid #e8edf2;
+    }
+    .year-heading h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: .055em;
+    }
+    .semester-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .semester-panel { min-width: 0; border: 1px solid #e1e7ee; border-radius: 8px; overflow: hidden; }
+    .semester-title {
+      margin: 0;
+      padding: 10px 12px;
+      background: #edf2f7;
+      color: #263b54;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .07em;
+    }
+    .table-wrap { width: 100%; }
+    .result-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .result-table col.subject-col { width: 30%; }
+    .result-table col.mark-col { width: 17%; }
+    .result-table col.grade-col { width: 13%; }
+    .result-table col.reduced-col { width: 10%; }
+    .result-table col.remark-col { width: 30%; }
+    .result-table th, .result-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid #e8edf2;
+      text-align: center;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    .result-table th {
+      background: #fafbfd;
+      color: #657487;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: .035em;
+      text-transform: uppercase;
+    }
+    .result-table td { color: #243449; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .result-table td:first-child { text-align: left; color: #28394d; font-weight: 650; }
+    .result-table tbody tr:last-child td { border-bottom: 0; }
+    .grade-cell { font-weight: 800; color: var(--navy) !important; }
+    .reduced-cell { color: var(--accent) !important; font-weight: 800; }
+    .remark-cell { color: #536477 !important; font-size: 10px !important; }
+    .empty-cell { color: transparent !important; }
+
+    .track-layout { width: min(900px, 100%); margin: 0 auto; }
+    .track-card {
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .track-heading { margin-bottom: 22px; }
+    .track-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+    .selection-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px; }
+    .subject-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 17px; }
+    .subject-field {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #e2e8ef;
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+    .subject-field label { display: block; margin-bottom: 7px; }
+    .mark-input { min-height: 40px; padding: 8px 10px; }
+    .mark-input:disabled {
+      border-color: #dce5eb;
+      background: #eef2f5;
+      color: #526275;
+      opacity: 1;
+      cursor: not-allowed;
+      font-weight: 700;
+    }
+    .locked-label {
+      display: block;
+      margin-top: 5px;
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .track-footer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid #e8edf2;
+    }
+    .track-footer .form-message { flex: 1 1 220px; margin: 0; }
+    .track-footer .primary-button { min-width: 145px; }
+    .track-hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .header-inner { padding: 0 20px; }
+      .page-content { padding: 24px 20px; }
+      .year-section { padding: 14px; }
+      .semester-grid { gap: 10px; }
+      .result-table th, .result-table td { padding: 7px 5px; }
+      .result-table th { font-size: 8px; }
+      .result-table td { font-size: 10px; }
+      .remark-cell { font-size: 9px !important; }
+    }
+    @media (max-width: 680px) {
+      .header-inner { min-height: 62px; padding: 0 14px; gap: 10px; }
+      .site-header { min-height: 62px; }
+      .brand { font-size: 14px; }
+      .main-nav { gap: 2px; }
+      .nav-button { min-height: 35px; padding: 0 9px; font-size: 12px; }
+      .logout-button { min-height: 34px; padding: 0 8px; font-size: 11px; }
+      .page-content { padding: 20px 12px; }
+      .student-heading { margin-bottom: 17px; padding-bottom: 14px; }
+      .student-heading h1, .track-heading h1 { font-size: 22px; }
+      .student-name { font-size: 13px; }
+      .student-class strong { font-size: 13px; }
+      .year-section { margin-bottom: 18px; padding: 11px; }
+      .year-heading { margin-bottom: 11px; }
+      .semester-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .semester-title { padding: 9px 10px; }
+      .result-table th, .result-table td { padding: 7px 5px; }
+      .result-table th { font-size: 9px; }
+      .result-table td { font-size: 11px; }
+      .remark-cell { font-size: 10px !important; }
+      .track-card { padding: 18px 14px; }
+      .subject-grid { gap: 10px; }
+      .subject-field { padding: 10px; }
+    }
+    @media (max-width: 390px) {
+      .header-inner { padding: 0 9px; gap: 5px; }
+      .brand { font-size: 12px; }
+      .nav-button { padding: 0 7px; font-size: 11px; }
+      .logout-button { padding: 0 6px; font-size: 10px; }
+      .page-content { padding-right: 9px; padding-left: 9px; }
+      .result-table th { font-size: 8px; letter-spacing: 0; }
+      .result-table td { font-size: 10px; }
+      .remark-cell { font-size: 9px !important; }
+      .subject-grid, .selection-row { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      body { background: #fff; }
+      .site-header, #trackView { display: none !important; }
+      .app-shell { display: block !important; }
+      .page-content { width: 100%; padding: 0; }
+      .year-section { break-inside: avoid; box-shadow: none; }
+      .semester-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <section id="authScreen" class="auth-screen" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-heading">
+        <h1 id="authTitle">Sign in</h1>
+        <p id="authSubtitle">Enter your student details to view your academic record.</p>
+      </div>
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label for="fullName">Student full name</label>
+          <input class="text-input" id="fullName" name="fullName" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="className">Class</label>
+          <input class="text-input" id="className" name="className" type="text" autocomplete="organization-title" maxlength="50" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input class="text-input" id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+        </div>
+        <button id="authSubmit" class="primary-button auth-submit" type="submit">Sign in</button>
+        <p id="authMessage" class="form-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="auth-switch"><span id="authSwitchText">New student?</span> <button id="authSwitch" class="text-button" type="button">Create account</button></p>
+    </div>
+  </section>
+
+  <header id="siteHeader" class="site-header">
+    <div class="header-inner">
+      <div class="brand">Academic Records</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-button active" type="button" data-view="results" aria-current="page">Results</button>
+        <button class="nav-button" type="button" data-view="track">Track</button>
+      </nav>
+      <button id="logoutButton" class="logout-button" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <div id="appShell" class="app-shell">
+    <main id="resultsView" class="page-content" aria-label="Academic results">
+      <div class="student-heading">
+        <div>
+          <h1>Academic Record</h1>
+          <p id="resultStudentName" class="student-name"></p>
+        </div>
+        <div class="student-class">Class<strong id="resultStudentClass"></strong></div>
+      </div>
+      <div id="yearsContainer"></div>
+    </main>
+
+    <main id="trackView" class="page-content track-hidden" aria-label="Track marks">
+      <div class="track-layout">
+        <section class="track-card">
+          <div class="track-heading">
+            <h1>Track</h1>
+            <p>Enter marks for each subject. A saved mark is locked and cannot be changed here.</p>
+          </div>
+          <form id="trackForm" novalidate>
+            <div class="selection-row">
+              <div class="field" style="margin:0">
+                <label for="yearSelect">Year</label>
+                <select class="select-input" id="yearSelect">
+                  <option value="1">Year 1</option>
+                  <option value="2">Year 2</option>
+                  <option value="3">Year 3</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0">
+                <label for="semesterSelect">Semester</label>
+                <select class="select-input" id="semesterSelect">
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                </select>
+              </div>
+            </div>
+            <div id="subjectInputs" class="subject-grid"></div>
+            <div class="track-footer">
+              <button id="saveMarksButton" class="primary-button" type="submit">Save marks</button>
+              <p id="trackMessage" class="form-message" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    // Ghana WASSCE grade bands transcribed from WAEC Ghana's 2025
+    // Student Transcript Portal Operating Manual, page 26.
+    // Official PDF: https://stpshs.waecgh.org/Downloads/STUDENT_TRANSCRIPT_PORTAL_OPERATING_MANUAL%202025.pdf
+    const GRADE_BANDS = [
+      { grade: 'A1', minimum: 80, remark: 'Excellent' },
+      { grade: 'B2', minimum: 70, remark: 'Very Good' },
+      { grade: 'B3', minimum: 60, remark: 'Good' },
+      { grade: 'C4', minimum: 55, remark: 'Credit' },
+      { grade: 'C5', minimum: 50, remark: 'Credit' },
+      { grade: 'C6', minimum: 45, remark: 'Credit' },
+      { grade: 'D7', minimum: 40, remark: 'Pass' },
+      { grade: 'E8', minimum: 35, remark: 'Pass' },
+      { grade: 'F9', minimum: 0, remark: 'Fail' }
+    ];
+
+    const SUBJECTS = [
+      'English',
+      'Mathematics',
+      'Social Studies',
+      'Computing',
+      'Chemistry',
+      'Biology',
+      'Physics',
+      'Additional Mathematics',
+      'PEH'
+    ];
+
+    // Cloudflare Pages Functions serve the API from this same origin.
+    const API_BASE = '';
+    const SESSION_KEY = 'academicRecordsSession_v1';
+    const SESSION_TOKEN = window.localStorage.getItem(SESSION_KEY);
+    let sessionToken = SESSION_TOKEN || null;
+    let currentUser = null;
+    let database = { version: 1, users: [] };
+    let authMode = 'login';
+
+    const elements = {
+      authScreen: document.getElementById('authScreen'),
+      authTitle: document.getElementById('authTitle'),
+      authSubtitle: document.getElementById('authSubtitle'),
+      authForm: document.getElementById('authForm'),
+      fullName: document.getElementById('fullName'),
+      className: document.getElementById('className'),
+      password: document.getElementById('password'),
+      authSubmit: document.getElementById('authSubmit'),
+      authMessage: document.getElementById('authMessage'),
+      authSwitchText: document.getElementById('authSwitchText'),
+      authSwitch: document.getElementById('authSwitch'),
+      siteHeader: document.getElementById('siteHeader'),
+      appShell: document.getElementById('appShell'),
+      resultsView: document.getElementById('resultsView'),
+      trackView: document.getElementById('trackView'),
+      resultStudentName: document.getElementById('resultStudentName'),
+      resultStudentClass: document.getElementById('resultStudentClass'),
+      yearsContainer: document.getElementById('yearsContainer'),
+      logoutButton: document.getElementById('logoutButton'),
+      trackForm: document.getElementById('trackForm'),
+      yearSelect: document.getElementById('yearSelect'),
+      semesterSelect: document.getElementById('semesterSelect'),
+      subjectInputs: document.getElementById('subjectInputs'),
+      saveMarksButton: document.getElementById('saveMarksButton'),
+      trackMessage: document.getElementById('trackMessage')
+    };
+
+    function setMessage(target, message, type = '') {
+      target.textContent = message;
+      target.className = 'form-message' + (type ? ' ' + type : '');
+    }
+
+    function normalizeIdentity(value) {
+      return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+    }
+
+    async function apiRequest(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+      const response = await fetch(`${API_BASE.replace(/\/$/, '')}${path}`, {
+        ...options, headers, credentials: 'omit'
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(payload.error || `Request failed (${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
+      return payload;
+    }
+
+    function setSession(token) {
+      sessionToken = token;
+      if (token) window.localStorage.setItem(SESSION_KEY, token);
+      else window.localStorage.removeItem(SESSION_KEY);
+    }
+
+    function getCurrentUser() { return currentUser; }
+
+    async function refreshRecords() {
+      const result = await apiRequest('/api/records');
+      currentUser.records = result.records || {};
+      database.users = [currentUser];
+    }
+
+    function gradeForMark(markText) {
+      const mark = Number(markText);
+      if (!Number.isFinite(mark) || mark < 0 || mark > 100) return null;
+      const gradeIndex = GRADE_BANDS.findIndex(band => mark >= band.minimum);
+      const index = gradeIndex < 0 ? GRADE_BANDS.length - 1 : gradeIndex;
+      const base = GRADE_BANDS[index];
+      const reduced = GRADE_BANDS[Math.min(index + 1, GRADE_BANDS.length - 1)];
+      return { grade: base.grade, reducedGrade: reduced.grade, remark: reduced.remark };
+    }
+
+    function getStoredMark(user, year, semester, subject) {
+      return user.records?.[String(year)]?.[String(semester)]?.[subject] ?? '';
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function renderResults() {
+      const user = getCurrentUser();
+      if (!user) return;
+      elements.resultStudentName.textContent = user.fullName;
+      elements.resultStudentClass.textContent = user.className;
+
+      const yearsHTML = [1, 2, 3].map(year => {
+        const semestersHTML = [1, 2].map(semester => {
+          const rowsHTML = SUBJECTS.map(subject => {
+            const rawMark = getStoredMark(user, year, semester, subject);
+            if (rawMark === '') {
+              return `<tr><td>${escapeHTML(subject)}</td><td class="empty-cell">&nbsp;</td><td class="empty-cell">&nbsp;</td><td class="empty-cell">&nbsp;</td><td class="empty-cell">&nbsp;</td></tr>`;
+            }
+            const result = gradeForMark(rawMark);
+            return `<tr>
+              <td>${escapeHTML(subject)}</td>
+              <td>${escapeHTML(rawMark)}%</td>
+              <td class="grade-cell">${result.grade}</td>
+              <td class="reduced-cell">${result.reducedGrade}</td>
+              <td class="remark-cell">${result.remark}</td>
+            </tr>`;
+          }).join('');
+
+          return `<section class="semester-panel" aria-label="Year ${year}, Semester ${semester}">
+            <h3 class="semester-title">SEMESTER ${semester}</h3>
+            <div class="table-wrap">
+              <table class="result-table">
+                <colgroup>
+                  <col class="subject-col"><col class="mark-col"><col class="grade-col"><col class="reduced-col"><col class="remark-col">
+                </colgroup>
+                <thead><tr><th scope="col">Subject</th><th scope="col">Raw mark</th><th scope="col">WAEC</th><th scope="col">−1</th><th scope="col">System remark</th></tr></thead>
+                <tbody>${rowsHTML}</tbody>
+              </table>
+            </div>
+          </section>`;
+        }).join('');
+
+        return `<section class="year-section" aria-labelledby="year-${year}-heading">
+          <div class="year-heading"><h2 id="year-${year}-heading">YEAR ${year}</h2></div>
+          <div class="semester-grid">${semestersHTML}</div>
+        </section>`;
+      }).join('');
+
+      elements.yearsContainer.innerHTML = yearsHTML;
+    }
+
+    function renderTrackInputs() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const year = Number(elements.yearSelect.value);
+      const semester = Number(elements.semesterSelect.value);
+      let availableCount = 0;
+
+      elements.subjectInputs.innerHTML = SUBJECTS.map((subject, index) => {
+        const savedMark = getStoredMark(user, year, semester, subject);
+        const isLocked = savedMark !== '';
+        if (!isLocked) availableCount += 1;
+        const inputId = `mark-${index}`;
+        return `<div class="subject-field">
+          <label for="${inputId}">${escapeHTML(subject)}</label>
+          <input class="mark-input" id="${inputId}" data-subject="${escapeHTML(subject)}" type="number" min="0" max="100" step="any" inputmode="decimal" ${isLocked ? `value="${escapeHTML(savedMark)}" disabled aria-label="${escapeHTML(subject)}, saved and locked"` : `value="" aria-label="${escapeHTML(subject)} mark, from 0 to 100"`}>
+          ${isLocked ? '<span class="locked-label">Saved · locked</span>' : ''}
+        </div>`;
+      }).join('');
+
+      elements.saveMarksButton.disabled = availableCount === 0;
+      elements.saveMarksButton.textContent = availableCount === 0 ? 'All marks saved' : 'Save marks';
+      setMessage(elements.trackMessage, availableCount === 0 ? 'All subjects for this semester have been saved.' : '', '');
+    }
+
+    function showView(viewName) {
+      const isResults = viewName === 'results';
+      elements.resultsView.classList.toggle('track-hidden', !isResults);
+      elements.trackView.classList.toggle('track-hidden', isResults);
+      document.querySelectorAll('.nav-button').forEach(button => {
+        const active = button.dataset.view === viewName;
+        button.classList.toggle('active', active);
+        if (active) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      if (isResults) renderResults();
+      else renderTrackInputs();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function unlockApplication(user) {
+      elements.authScreen.style.display = 'none';
+      elements.siteHeader.style.display = 'flex';
+      elements.appShell.style.display = 'block';
+      elements.yearSelect.value = '1';
+      elements.semesterSelect.value = '1';
+      showView('results');
+    }
+
+    function updateAuthMode() {
+      const creating = authMode === 'create';
+      elements.authTitle.textContent = creating ? 'Create account' : 'Sign in';
+      elements.authSubtitle.textContent = creating
+        ? 'Create an account to keep your academic records.'
+        : 'Enter your student details to view your academic record.';
+      elements.authSubmit.textContent = creating ? 'Create account' : 'Sign in';
+      elements.password.autocomplete = creating ? 'new-password' : 'current-password';
+      elements.password.minLength = creating ? 8 : 1;
+      elements.authSwitchText.textContent = creating ? 'Already registered?' : 'New student?';
+      elements.authSwitch.textContent = creating ? 'Sign in' : 'Create account';
+      elements.authSwitch.style.display = 'inline';
+      setMessage(elements.authMessage, '', '');
+    }
+
+    async function handleAuthentication(event) {
+      event.preventDefault();
+      setMessage(elements.authMessage, '', '');
+      const fullName = elements.fullName.value.trim().replace(/\s+/g, ' ');
+      const className = elements.className.value.trim().replace(/\s+/g, ' ');
+      const password = elements.password.value;
+      if (!fullName || !className || !password) {
+        setMessage(elements.authMessage, 'Enter your full name, class and password.', 'error');
+        return;
+      }
+      if (password.length < 8) {
+        setMessage(elements.authMessage, 'Use a password with at least 8 characters.', 'error');
+        return;
+      }
+      elements.authSubmit.disabled = true;
+      try {
+        const endpoint = authMode === 'create' ? '/api/auth/register' : '/api/auth/login';
+        const result = await apiRequest(endpoint, {
+          method: 'POST',
+          body: JSON.stringify({ fullName, className, password })
+        });
+        setSession(result.token);
+        currentUser = result.user;
+        await refreshRecords();
+        elements.password.value = '';
+        unlockApplication(currentUser);
+      } catch (error) {
+        setMessage(elements.authMessage, error.message || 'Authentication failed. Please try again.', 'error');
+      } finally {
+        elements.authSubmit.disabled = false;
+      }
+    }
+
+    async function handleSaveMarks(event) {
+      event.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const year = String(elements.yearSelect.value);
+      const semester = String(elements.semesterSelect.value);
+      const inputs = Array.from(elements.subjectInputs.querySelectorAll('input[data-subject]'));
+      const newMarks = [];
+      let invalidInput = false;
+      for (const input of inputs) {
+        if (input.disabled || input.value.trim() === '') continue;
+        const mark = Number(input.value);
+        if (!Number.isFinite(mark) || mark < 0 || mark > 100) {
+          input.setAttribute('aria-invalid', 'true');
+          invalidInput = true;
+        } else {
+          input.removeAttribute('aria-invalid');
+          newMarks.push({ subject: input.dataset.subject, value: String(mark) });
+        }
+      }
+      if (invalidInput) {
+        setMessage(elements.trackMessage, 'Every mark must be between 0 and 100.', 'error');
+        return;
+      }
+      if (newMarks.length === 0) {
+        setMessage(elements.trackMessage, 'Enter at least one mark before saving.', 'error');
+        return;
+      }
+      elements.saveMarksButton.disabled = true;
+      try {
+        await apiRequest(`/api/records/${year}/${semester}`, {
+          method: 'POST', body: JSON.stringify({ marks: newMarks })
+        });
+        await refreshRecords();
+        showView('results');
+      } catch (error) {
+        if (error.status === 409) await refreshRecords();
+        setMessage(elements.trackMessage, error.message || 'The marks could not be saved.', 'error');
+        renderTrackInputs();
+      } finally {
+        elements.saveMarksButton.disabled = false;
+      }
+    }
+
+    async function signOut() {
+      try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch (_) { /* Local sign-out still proceeds. */ }
+      setSession(null);
+      currentUser = null;
+      database = { version: 1, users: [] };
+      elements.password.value = '';
+      elements.authForm.reset();
+      elements.appShell.style.display = 'none';
+      elements.siteHeader.style.display = 'none';
+      elements.authScreen.style.display = 'grid';
+      authMode = 'login';
+      updateAuthMode();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    async function initialize() {
+      updateAuthMode();
+      elements.authForm.addEventListener('submit', handleAuthentication);
+      elements.authSwitch.addEventListener('click', () => {
+        authMode = authMode === 'create' ? 'login' : 'create';
+        elements.authForm.reset();
+        updateAuthMode();
+      });
+      elements.logoutButton.addEventListener('click', signOut);
+      document.querySelectorAll('.nav-button').forEach(button => {
+        button.addEventListener('click', () => showView(button.dataset.view));
+      });
+      elements.yearSelect.addEventListener('change', renderTrackInputs);
+      elements.semesterSelect.addEventListener('change', renderTrackInputs);
+      elements.trackForm.addEventListener('submit', handleSaveMarks);
+
+      if (sessionToken) {
+        try {
+          const result = await apiRequest('/api/auth/me');
+          currentUser = result.user;
+          await refreshRecords();
+          unlockApplication(currentUser);
+          return;
+        } catch (error) {
+          setSession(null);
+          currentUser = null;
+          setMessage(elements.authMessage, 'Your session has ended. Please sign in again.', '');
+        }
+      }
+    }
+
+    initialize().catch(error => setMessage(elements.authMessage, error.message || 'The application could not connect to its account service.', 'error'));
+  </script>
+</body>
+</html>
