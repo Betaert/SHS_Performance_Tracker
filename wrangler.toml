@@ -5,4 +5,4 @@ compatibility_date = "2026-12-24"
 [[d1_databases]]
 binding = "DB"
 database_name = "academic-records-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "bf30923e-4f48-42d6-a385-80ee1f783a67"
